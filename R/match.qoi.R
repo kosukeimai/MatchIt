@@ -220,9 +220,10 @@ qqsum <- function(x, t, w = NULL, standardize = FALSE) {
 
     if (wn1 < wn0) {
       if (length(u) <= 5L) {
-        x0probs <- vapply(u, function(u_) wm(x0 == u_, w0), numeric(1L))
+        x0vals <- unique(x0)
+        x0probs <- vapply(x0vals, function(u_) wm(x0 == u_, w0), numeric(1L))
         x0cumprobs <- c(0, .cumsum_prob(x0probs))
-        x0 <- u[findInterval(.cumsum_prob(w1), x0cumprobs, rightmost.closed = TRUE)]
+        x0 <- x0vals[findInterval(.cumsum_prob(w1), x0cumprobs, rightmost.closed = TRUE)]
       }
       else {
         x0 <- approx(.cumsum_prob(w0), y = x0, xout = .cumsum_prob(w1), rule = 2,
@@ -231,9 +232,10 @@ qqsum <- function(x, t, w = NULL, standardize = FALSE) {
     }
     else if (wn1 > wn0) {
       if (length(u) <= 5L) {
-        x1probs <- vapply(u, function(u_) wm(x1 == u_, w1), numeric(1L))
+        x1vals <- unique(x1)
+        x1probs <- vapply(x1vals, function(u_) wm(x1 == u_, w1), numeric(1L))
         x1cumprobs <- c(0, .cumsum_prob(x1probs))
-        x1 <- u[findInterval(.cumsum_prob(w0), x1cumprobs, rightmost.closed = TRUE)]
+        x1 <- x1vals[findInterval(.cumsum_prob(w0), x1cumprobs, rightmost.closed = TRUE)]
       }
       else {
         x1 <- approx(.cumsum_prob(w1), y = x1, xout = .cumsum_prob(w0), rule = 2,
