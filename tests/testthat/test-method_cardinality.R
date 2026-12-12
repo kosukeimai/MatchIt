@@ -8,6 +8,35 @@
 
 skip_if_not_installed("highs")
 
+test_that("exact cardinality matching uses a common weight scale across strata", {
+  set.seed(1)
+  d <- data.frame(t = rep(c(1, 0, 1, 0), c(12, 10, 6, 20)),
+                  g = rep(1:2, c(22, 26)), x = rnorm(48))
+
+  m <- matchit(t ~ x, data = d, method = "cardinality", exact = ~g,
+               ratio = 2, tols = .5)
+  matched <- m$weights > 0
+  expect_equal(unname(m$weights[matched]), rep(1, sum(matched)))
+
+  raw <- matchit(t ~ x, data = d, method = "cardinality", exact = ~g,
+                 ratio = 2, tols = .5, normalize = FALSE)
+  matched <- raw$weights > 0
+  expect_equal(unname(raw$weights[matched]), ifelse(raw$treat[matched] == 1, 1, .5),
+               ignore_attr = TRUE)
+})
+
+test_that("a tied sample-wide reference group follows the focal group", {
+  d <- data.frame(t = rep(c(1, 0, 1, 0), c(6, 4, 4, 6)),
+                  g = rep(1:2, each = 10), x = rep(c(0, 1), 10))
+  for (rows in list(seq_len(nrow(d)), rev(seq_len(nrow(d))))) {
+    m <- matchit(t ~ x, data = d[rows, ], method = "cardinality", exact = ~g,
+                 ratio = 2, tols = .5, normalize = FALSE)
+    matched <- m$weights > 0
+    expect_equal(unname(m$weights[matched]), ifelse(m$treat[matched] == 1, 1, .5),
+                 ignore_attr = TRUE)
+  }
+})
+
 data("lalonde", package = "MatchIt")
 
 f <- treat ~ age + educ + race + married + nodegree + re74 + re75

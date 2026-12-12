@@ -380,6 +380,14 @@ matchit2cardinality <- function(treat, data, discarded, formula,
     }
   }
 
+  weight.reference <- NULL
+  if (is_not_null(exact) && estimand != "ATE" && is.finite(ratio) && ratio != 1) {
+    #Use the same weight scale in every stratum, breaking size ties by the focal group.
+    groups <- c(focal, setdiff(tvals, focal))
+    group.counts <- vapply(groups, function(t) sum(treat == t & !discarded), numeric(1L))
+    weight.reference <- groups[which.min(group.counts)]
+  }
+
   opt.out <- make_list(levels(ex))
 
   #Each stratum's units that are not discarded, found once rather than by comparing
@@ -403,6 +411,7 @@ matchit2cardinality <- function(treat, data, discarded, formula,
                                s.weights = s.weights[.e],
                                ratio = ratio,
                                focal = focal, tvals = tvals,
+                               weight.reference = weight.reference,
                                solver = solver, time = time,
                                verbose = verbose)
 
@@ -457,7 +466,7 @@ matchit2cardinality <- function(treat, data, discarded, formula,
 ## Function to actually do the matching
 cardinality_matchit <- function(treat, X, estimand = "ATT", tols = .05, s.weights = NULL,
                                 ratio = 1, focal = NULL, tvals = NULL, solver = "highs",
-                                time = 2 * 60, verbose = FALSE) {
+                                time = 2 * 60, verbose = FALSE, weight.reference = NULL) {
 
   n <- length(treat)
   if (is_null(tvals)) tvals <- if (is.factor(treat)) levels(treat) else sort(unique(treat))
@@ -699,9 +708,12 @@ cardinality_matchit <- function(treat, X, estimand = "ATT", tols = .05, s.weight
     }
   }
   else {
-    smallest.group <- tvals[which.min(vapply(tvals, function(t) sum(treat == t), numeric(1L)))]
-    for (t in setdiff(tvals, smallest.group)) {
-      weights[treat == t] <- weights[treat == t] * sum(weights[treat == smallest.group]) / sum(weights[treat == t])
+    if (is_null(weight.reference)) {
+      weight.reference <- tvals[which.min(vapply(tvals, function(t) sum(treat == t), numeric(1L)))]
+    }
+
+    for (t in setdiff(tvals, weight.reference)) {
+      weights[treat == t] <- weights[treat == t] * sum(weights[treat == weight.reference]) / sum(weights[treat == t])
     }
   }
 
