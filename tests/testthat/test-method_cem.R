@@ -1,3 +1,15 @@
+test_that("a two-quantile cutpoint splits a covariate at its median", {
+  m <- matchit(treat ~ age, data = lalonde, method = "cem",
+               cutpoints = list(age = "q2"))
+  age <- lalonde$age
+  below.median <- age < median(age)
+
+  expect_length(levels(m$subclass), 2L)
+  expect_false(anyNA(m$subclass))
+  expect_length(unique(m$subclass[below.median]), 1L)
+  expect_length(unique(m$subclass[!below.median]), 1L)
+})
+
 test_that("Coarsened exact matching works", {
   set.seed(123)
   k <- 6
