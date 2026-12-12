@@ -449,9 +449,11 @@ cem_matchit <- function(treat, X, cutpoints = "sturges", grouping = list(), ...)
       else "sturges"
     }
 
+    quantile.bins <- FALSE
     if (is.character(bins)) {
       if (startsWith(bins, "q") || can_str2num(substring(bins, 2))) {
         #Quantile bins
+        quantile.bins <- TRUE
         q <- str2num(substring(bins, 2L))
         bins <- quantile(X[[i]], probs = seq(1 / q, 1 - 1 / q, by = 1 / q), names = FALSE) #Outer boundaries will be added later
       }
@@ -465,7 +467,7 @@ cem_matchit <- function(treat, X, cutpoints = "sturges", grouping = list(), ...)
       }
     }
 
-    if (length(bins) == 1L) {
+    if (!quantile.bins && length(bins) == 1L) {
       #cutpoints is number of bins, unlike in cem
       breaks <- seq(min(X[[i]]), max(X[[i]]), length = bins + 1)
       breaks[c(1, bins + 1)] <- c(-Inf, Inf)

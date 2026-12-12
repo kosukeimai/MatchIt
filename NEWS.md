@@ -1,6 +1,10 @@
 `MatchIt` News and Updates
 ======
 
+# MatchIt (development version)
+
+* Fixed coarsened exact matching with `cutpoints = "q2"` to split at the median (#239).
+
 # MatchIt 4.8.2
 
 * Fixed a bug in `plot.matchit()` with `type = "jitter"` in which supplying `xlab` or `main` would yield an error.
