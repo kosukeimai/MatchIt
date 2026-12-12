@@ -492,23 +492,12 @@ matchit2nearest <- function(treat, data, distance, discarded,
     m <- round(ratio * n1)
     # if (m > sum(treat == 0)) stop("'ratio' must be less than or equal to n0/n1")
 
-    kmax <- floor((m - min.controls * (n1 - 1)) / (max.controls - min.controls))
-    kmin <- n1 - kmax - 1
+    # Distribute matches above the minimum, leaving one intermediate slot.
+    kmax <- min(n1 - 1L, floor((m - min.controls * n1) / (max.controls - min.controls)))
+    kmin <- n1 - kmax - 1L
     kmed <- m - (min.controls * kmin + max.controls * kmax)
 
     ratio0 <- c(rep.int(min.controls, kmin), kmed, rep.int(max.controls, kmax))
-
-    #Make sure no units are assigned 0 matches
-    while (any(ratio0 == 0)) {
-      ind <- which(ratio0 == 0)[1L]
-      ratio0[ind] <- 1
-
-      if (ind == length(ratio0)) {
-        break
-      }
-
-      ratio0[ind + 1L] <- ratio0[ind + 1] - 1
-    }
 
     ratio <- rep.int(NA_integer_, n1)
 

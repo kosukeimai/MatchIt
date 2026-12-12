@@ -1,3 +1,19 @@
+test_that("variable ratio matching honors the minimum number of controls", {
+  d <- data.frame(t = c(rep(1, 3), rep(0, 12)),
+                  x = c(.1, .5, .9, seq(0, 1, length.out = 12)))
+
+  n_matches <- function(ratio, min.controls) {
+    m <- matchit(t ~ x, data = d, distance = d$x, ratio = ratio,
+                 min.controls = min.controls, max.controls = 4)
+    sort(unname(rowSums(!is.na(m$match.matrix))))
+  }
+
+  expect_equal(n_matches(3, 2), c(2, 3, 4))
+  expect_equal(n_matches(2.01, 2), rep(2, 3))
+  expect_equal(n_matches(3.99, 2), rep(4, 3))
+  expect_equal(n_matches(2.67, 1), c(1, 3, 4))
+})
+
 test_that("distance vector, mah vars, and distance matrix yield identical results", {
   set.seed(1234)
   n <- 1e3
