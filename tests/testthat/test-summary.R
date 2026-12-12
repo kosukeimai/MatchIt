@@ -27,6 +27,29 @@ expect_summary_snapshot <- function(s) {
   invisible(s)
 }
 
+test_that("summary: subclass variance ratio improvement is calculated on the log scale", {
+  m <- matchit(treat ~ age + educ + re74, data = lalonde, method = "subclass",
+               subclass = 5)
+  s <- summary(m, improvement = TRUE)
+  before <- abs(log(s$sum.all[, "Var. Ratio"]))
+  after <- abs(log(s$sum.across[, "Var. Ratio"]))
+
+  expect_equal(s$reduction[, "Var. Ratio"], 100 * (before - after) / before)
+})
+
+test_that("summary: eQQ endpoints use the observed values of the interpolated group", {
+  eqq_stats <- function(t, x) {
+    d <- data.frame(t, x)
+    m <- matchit(t ~ x, data = d, method = NULL, distance = d$x)
+    summary(m, standardize = FALSE)$sum.all["x", c("eQQ Mean", "eQQ Max")]
+  }
+
+  expect_equal(eqq_stats(c(1, 1, 1, 1, 0, 0), c(1, 1, 1, 2, 2, 3)),
+               c("eQQ Mean" = 1, "eQQ Max" = 1))
+  expect_equal(eqq_stats(c(1, 1, 0, 0, 0, 0), c(1, 4, 2, 2, 2, 3)),
+               c("eQQ Mean" = 1, "eQQ Max" = 1))
+})
+
 # ===== structure =====
 
 test_that("summary: components and class", {

@@ -363,21 +363,7 @@ summary.matchit <- function(object,
 
   ## Imbalance Reduction
   if (matched && un && improvement) {
-    reduction <- make_matrix(colnames(sum.all)[-(1:2)], nrow = rownames(sum.all))
-
-    stat.all <- abs(sum.all[, -(1:2), drop = FALSE])
-    stat.matched <- abs(sum.matched[, -(1:2), drop = FALSE])
-
-    #Everything but variance ratios
-    reduction[, -2L] <- 100 * (stat.all[, -2L] - stat.matched[, -2L]) / stat.all[, -2L]
-
-    #Just variance ratios; turn to log first
-    vr.all <- abs(log(stat.all[, 2L]))
-    vr.matched <- abs(log(stat.matched[, 2L]))
-    reduction[, 2L] <- 100 * (vr.all - vr.matched) / vr.all
-
-    reduction[stat.all == 0 & stat.matched == 0] <- 0
-    reduction[stat.all == 0 & stat.matched > 0] <- -Inf
+    reduction <- imbalance_reduction(sum.all, sum.matched)
   }
   else {
     reduction <- NULL
@@ -562,12 +548,7 @@ summary.matchit.subclass <- function(object,
 
   ## Imbalance Reduction
   if (un && matched && improvement) {
-    stat.all <- abs(sum.all[, -(1:2)])
-    stat.matched <- abs(sum.matched[, -(1:2)])
-    reduction <- 100 * (stat.all - stat.matched) / stat.all
-
-    reduction[stat.all == 0 & stat.matched == 0] <- 0
-    reduction[stat.all == 0 & stat.matched > 0] <- -Inf
+    reduction <- imbalance_reduction(sum.all, sum.matched)
   }
 
   ## By Subclass
@@ -682,6 +663,26 @@ summary.matchit.subclass <- function(object,
   class(res) <- c("summary.matchit.subclass", "summary.matchit")
 
   res
+}
+
+imbalance_reduction <- function(sum.all, sum.matched) {
+  reduction <- make_matrix(colnames(sum.all)[-(1:2)], nrow = rownames(sum.all))
+
+  stat.all <- abs(sum.all[, -(1:2), drop = FALSE])
+  stat.matched <- abs(sum.matched[, -(1:2), drop = FALSE])
+
+  #Everything but variance ratios
+  reduction[, -2L] <- 100 * (stat.all[, -2L] - stat.matched[, -2L]) / stat.all[, -2L]
+
+  #Just variance ratios; turn to log first
+  vr.all <- abs(log(stat.all[, 2L]))
+  vr.matched <- abs(log(stat.matched[, 2L]))
+  reduction[, 2L] <- 100 * (vr.all - vr.matched) / vr.all
+
+  reduction[stat.all == 0 & stat.matched == 0] <- 0
+  reduction[stat.all == 0 & stat.matched > 0] <- -Inf
+
+  reduction
 }
 
 #' @exportS3Method print summary.matchit
